@@ -45,7 +45,7 @@ flowchart TD
  C --> D[Install or reuse Ollama]
  D --> E[Check models / offer lightweight model download]
  E --> F[Optional SearXNG deployment with Podman]
- F --> G[Configure ask2 launcher]
+ F --> G[Configure ask-ai launcher]
  G --> H[Health check]
  H --> I[CLI or remote server]
 ```

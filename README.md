@@ -27,7 +27,7 @@ Follow installer prompts for dependencies, Ollama, model downloads and optional 
 ## 3. Launch
 
 ```bash
-ask2
+ask-ai
 ```
 
 Alternatively, from the repository directory:
@@ -57,7 +57,10 @@ Back up personal profiles, settings and search archives first. Check for local m
 git status
 git pull --ff-only
 python3 -m unittest discover -s tests
+bash install.sh
 ```
+
+The installer now creates the `ask-ai` launcher and removes the old `ask2` launcher only if it is managed by this project. Unrelated launchers are preserved.
 
 ## Limitations
 
