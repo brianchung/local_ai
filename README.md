@@ -62,3 +62,7 @@ python3 -m unittest discover -s tests
 ## Limitations
 
 Fedora is the primary target. Fresh-machine deployment has not been verified. Ollama and SearXNG require working services and sufficient hardware/storage. Automated rollback and GPU-specific optimization are not implemented. GitHub distributes source code; inference uses configured service endpoints.
+
+## Remote browser access
+
+Run `python3 -m remote.server` from the repository root. Open `http://127.0.0.1:8765` and enter the generated access token. For another device, use SSH local port forwarding. See [remote access setup](remote/README.md). This is a single-user development server, not a public web service.
