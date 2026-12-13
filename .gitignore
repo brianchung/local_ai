@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.log
+*.db
+*.sqlite3
+data/
+logs/
+backups/
+deployment/
+config/settings.local.json

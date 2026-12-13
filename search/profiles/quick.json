@@ -1,0 +1,5 @@
+{
+  "max_results": 3,
+  "max_chars": 3000,
+  "deduplicate": true
+}
