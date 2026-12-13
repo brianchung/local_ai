@@ -1,0 +1,6 @@
+{
+  "url": "http://localhost:8000/v1",
+  "temperature": 0.3,
+  "timeout": 300,
+  "api_key_env": "LOCAL_AI_VLLM_API_KEY"
+}

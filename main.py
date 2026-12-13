@@ -2,13 +2,13 @@ import json
 from pathlib import Path
 from core.selector import choose, profile
 from core.prompt_builder import global_rules, build
-from models.ollama import Ollama
+from engines.manager import EngineManager
 from search.manager import SearchManager
 ROOT = Path(__file__).resolve().parent
 
 def main():
     config = json.loads((ROOT/'config/settings.json').read_text())
-    engine = Ollama(config['ollama'])
+    engine = EngineManager.select(config)
     model = choose('Model', engine.list_models())
     rn, rules = profile(ROOT/'rules', 'Rules', ('global',))
     fn, fmt = profile(ROOT/'formats', 'Format')
@@ -22,7 +22,7 @@ def main():
         results, context = [], ''
         try: results, context = search.execute(question)
         except Exception as exc: print(f'Search failed: {exc}. Continuing offline.')
-        try: engine.generate(model, build(common, rules, fmt, question, context))
+        try: engine.generate(model, build(common, rules, fmt, question, context), stream=True, on_chunk=lambda chunk: print(chunk, end='', flush=True)); print()
         except Exception as exc: print(f'Generation failed: {exc}')
 
 if __name__ == '__main__':

@@ -66,3 +66,7 @@ Fedora is the primary target. Fresh-machine deployment has not been verified. Ol
 ## Remote browser access
 
 Run `python3 -m remote.server` from the repository root. Open `http://127.0.0.1:8765` and enter the generated access token. For another device, use SSH local port forwarding. See [remote access setup](remote/README.md). This is a single-user development server, not a public web service.
+
+## Modular inference engines
+
+Choose Ollama, llama.cpp, LM Studio, vLLM or a generic OpenAI-compatible server. See [engine configuration](engines/README.md). Alternative servers must be installed and started separately. The installer still provisions Ollama.

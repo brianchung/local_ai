@@ -6,11 +6,10 @@ import os
 import secrets
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 from core.selector import discover_profiles
 from core.prompt_builder import build, global_rules
-from models.ollama import Ollama
+from engines.manager import EngineManager
 from search.registry import available, load
 from search.manager import SearchManager
 from search.archive import SearchArchive
@@ -27,7 +26,8 @@ def answer(data):
     question = data['question']
     if not isinstance(question,str) or not question.strip() or len(question)>8000: raise ValueError('Invalid question')
     model = data['model']
-    if model not in Ollama(CONFIG['ollama']).list_models(): raise ValueError('Unknown model')
+    engine = EngineManager.create(data.get('engine','ollama'),CONFIG)
+    if model not in engine.list_models(): raise ValueError('Unknown model')
     rules = profiles('rules')[data['rules']].read_text(encoding='utf-8')
     fmt = profiles('formats')[data['format']].read_text(encoding='utf-8')
     name = data['provider']
@@ -43,11 +43,7 @@ def answer(data):
         try: _,context = manager.execute(question)
         except Exception: warning = 'Search unavailable; answer generated without search.'
     messages = build(global_rules(ROOT/'rules/global'),rules,fmt,question,context)
-    c = CONFIG['ollama']
-    payload = dict(model=model,messages=messages,stream=False,options=dict(temperature=c['temperature'],num_ctx=c['context_window']))
-    req = Request(c['url'].rstrip('/')+'/api/chat',data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'})
-    with urlopen(req,timeout=c['timeout']) as response: result=json.load(response)
-    return {'answer':result['message']['content'],'warning':warning}
+    return {'answer':engine.generate(model,messages),'warning':warning}
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args): pass
@@ -72,9 +68,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self.valid_host(): return self.reply(403,{'error':'Invalid host'})
         if self.path=='/': return self.send_data(200,PAGE,'text/html; charset=utf-8')
         if not self.authorized(): return self.reply(401,{'error':'Authentication required'})
-        if self.path!='/api/options': return self.reply(404,{'error':'Not found'})
-        try: self.reply(200,{'models':Ollama(CONFIG['ollama']).list_models(),'rules':list(profiles('rules')),'formats':list(profiles('formats')),'providers':available(),'search_profiles':sorted(search_profiles())})
-        except Exception: self.reply(503,{'error':'Unable to load options; check Ollama'})
+        if urlsplit(self.path).path!='/api/options': return self.reply(404,{'error':'Not found'})
+        try:
+            from urllib.parse import parse_qs
+            name=parse_qs(urlsplit(self.path).query).get('engine',['ollama'])[0]
+            self.reply(200,{'engines':EngineManager.available(),'models':EngineManager.create(name,CONFIG).list_models(),'rules':list(profiles('rules')),'formats':list(profiles('formats')),'providers':available(),'search_profiles':sorted(search_profiles())})
+        except Exception: self.reply(503,{'error':'Unable to load options; check selected engine'})
     def do_POST(self):
         if not self.valid_host() or not self.authorized(): return self.reply(403,{'error':'Access denied'})
         if self.path!='/api/ask': return self.reply(404,{'error':'Not found'})

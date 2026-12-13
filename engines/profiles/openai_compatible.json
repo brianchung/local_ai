@@ -1,0 +1,6 @@
+{
+  "url": "http://localhost:8001/v1",
+  "temperature": 0.3,
+  "timeout": 300,
+  "api_key_env": "LOCAL_AI_OPENAI_COMPATIBLE_API_KEY"
+}

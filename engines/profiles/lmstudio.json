@@ -1,0 +1,6 @@
+{
+  "url": "http://localhost:1234/v1",
+  "temperature": 0.3,
+  "timeout": 300,
+  "api_key_env": "LOCAL_AI_LMSTUDIO_API_KEY"
+}
