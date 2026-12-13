@@ -10,6 +10,11 @@ ROOT=Path(__file__).resolve().parent
 def parser():
     p=argparse.ArgumentParser(prog='ask-ai',description='Local AI command line interface')
     p.add_argument('--version',action='version',version=(ROOT/'VERSION').read_text().strip())
+    levels=p.add_mutually_exclusive_group()
+    levels.add_argument('--verbose',dest='log_level',action='store_const',const='INFO')
+    levels.add_argument('--debug',dest='log_level',action='store_const',const='DEBUG')
+    levels.add_argument('--quiet',dest='log_level',action='store_const',const='OFF')
+    p.set_defaults(log_level='INFO')
     sub=p.add_subparsers(dest='command')
     sub.add_parser('chat',help='Start interactive AI session')
     web=sub.add_parser('web',help='Start local browser server')
@@ -57,7 +62,7 @@ def main(argv=None):
     args=parser().parse_args(argv)
     try:
         if args.command in (None,'chat'):
-            return run(sys.executable,str(ROOT/'main.py'))
+            return run(sys.executable,str(ROOT/'main.py'),'--log-level',args.log_level)
         if args.command=='web':
             return run(sys.executable,'-m','remote.server','--port',str(args.port))
         if args.command=='status':
@@ -68,7 +73,8 @@ def main(argv=None):
         if args.command=='update': return update()
         if args.command in ('read','summarize'):
             from core.documents import analyze
-            return analyze(args)
+            from observability.manager import request
+            with request(args.log_level,terminal=True): return analyze(args)
         if args.command=='config' and args.action=='paths':
             for name in ('config/settings.json','engines/profiles','parameters/profiles/default.json','rules','formats','data/profiles','search/profiles'):
                 print(ROOT/name)

@@ -1,4 +1,6 @@
 import json
+from observability.manager import event
+from observability.metrics import compatible_metrics
 import os
 from urllib.request import Request, urlopen
 from engines.base import BaseEngine
@@ -17,8 +19,14 @@ class CompatibleEngine(BaseEngine):
     def generate(self,model,messages,stream=False,on_chunk=None):
         payload=dict(model=model,messages=messages,stream=stream)
         payload.update(mapped(self.config,COMPATIBLE_MAP))
+        event('INFER','Started',engine='openai-compatible',model=model,messages=len(messages),stream=stream)
+        event('PARAM','Effective options','DEBUG',**{k:v for k,v in mapped(self.config,COMPATIBLE_MAP).items() if k!='stop'})
         with self.request('/chat/completions',payload) as r:
-            if not stream: return json.load(r)['choices'][0]['message']['content'] or ''
+            if not stream:
+                data=json.load(r)
+                compatible_metrics(data)
+                event('INFER','Completed')
+                return data['choices'][0]['message']['content'] or ''
             parts=[]
             for line in r:
                 line=line.decode().strip()
@@ -27,9 +35,12 @@ class CompatibleEngine(BaseEngine):
                 if value=='[DONE]': break
                 data=json.loads(value)
                 if 'error' in data: raise RuntimeError(str(data['error']))
+                compatible_metrics(data)
                 choices=data.get('choices',[])
                 if not choices: continue
                 chunk=choices[0].get('delta',{}).get('content') or ''
+                if chunk and not any(parts): event('INFER','First text chunk')
                 parts.append(chunk)
                 if on_chunk: on_chunk(chunk)
+            event('INFER','Completed')
             return ''.join(parts)

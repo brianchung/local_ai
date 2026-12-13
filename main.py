@@ -1,4 +1,6 @@
 import json
+import argparse
+from observability.manager import request,event,DEFAULT
 from pathlib import Path
 from core.selector import choose
 from core.history import History
@@ -10,6 +12,9 @@ from search.manager import SearchManager
 ROOT = Path(__file__).resolve().parent
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--log-level',choices=['OFF','ERROR','INFO','DEBUG'],default=DEFAULT)
+    args=parser.parse_args()
     config = json.loads((ROOT/'config/settings.json').read_text())
     engine = EngineManager.select(config)
     model = choose('Model', engine.list_models())
@@ -33,15 +38,18 @@ def main():
             print('New conversation started.')
             continue
         if not question: continue
-        results, context = [], ''
-        try: results, context = search.execute(question)
-        except Exception as exc: print(f'Search failed: {exc}. Continuing offline.')
-        try:
-            result=engine.generate(model, memory.messages(conversation,build(common, rules, fmt, question, context),engine), stream=True, on_chunk=lambda chunk: print(chunk, end='', flush=True))
-            print()
-            try: history.add(question,result,engine=type(engine).__module__,model=model,rules=rn,format=fn,source='cli',conversation=conversation)
-            except Exception: print('History could not be saved.')
-        except Exception as exc: print(f'Generation failed: {exc}')
+        with request(args.log_level,terminal=True):
+            event('CONFIG','Profiles selected',model=model,rules=rn,format=fn)
+            results, context = [], ''
+            try: results, context = search.execute(question)
+            except Exception as exc: event('SEARCH','Search failed; offline fallback','ERROR',error_type=type(exc).__name__); print('Search failed. Continuing offline.')
+            try:
+                result=engine.generate(model, memory.messages(conversation,build(common, rules, fmt, question, context),engine), stream=True, on_chunk=lambda chunk: print(chunk, end='', flush=True))
+                print()
+                try: history.add(question,result,engine=type(engine).__module__,model=model,rules=rn,format=fn,source='cli',conversation=conversation)
+                except Exception: event('HISTORY','Save failed','ERROR'); print('History could not be saved.')
+                else: event('HISTORY','Saved')
+            except Exception as exc: event('ERROR','Generation failed','ERROR',error_type=type(exc).__name__); print(f'Generation failed: {type(exc).__name__}')
 
 if __name__ == '__main__':
     try: main()

@@ -1,6 +1,7 @@
 from pathlib import Path
 from importlib import import_module
 import os
+from observability.manager import event
 
 def export(text,path):
     path=Path(path)
@@ -14,4 +15,5 @@ def export(text,path):
                 path.unlink(missing_ok=True)
                 raise
     except ImportError as exc: raise RuntimeError('Install document dependencies: bash install-documents.sh') from exc
+    event('EXPORT','Generated',format=name,bytes=path.stat().st_size)
     return path

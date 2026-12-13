@@ -15,6 +15,7 @@ from search.manager import SearchManager
 from search.archive import SearchArchive
 from remote.documents import document, MAX_BODY
 from core.history import History
+from observability.manager import request,event,Trace,DEFAULT
 from core.memory.manager import MemoryManager,new_id,validate_id
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +29,7 @@ def profiles(kind):
 def search_profiles():
     return {p.stem:p for p in (ROOT/'search/profiles').glob('*.json')}
 def answer(data):
+    event('CONFIG','Profiles selected',engine=data.get('engine','ollama'),model=data['model'],rules=data['rules'],format=data['format'])
     question = data['question']
     if not isinstance(question,str) or not question.strip() or len(question)>8000: raise ValueError('Invalid question')
     model = data['model']
@@ -46,7 +48,8 @@ def answer(data):
         archive = SearchArchive(ROOT/directory) if archive_cfg.get('enabled',True) else None
         manager = SearchManager(load(name,cfg),profile,archive)
         try: _,context = manager.execute(question)
-        except Exception: warning = 'Search unavailable; answer generated without search.'
+        except Exception as exc: event('SEARCH','Offline fallback','ERROR',error_type=type(exc).__name__); warning = 'Search unavailable; answer generated without search.'
+    if name=='disabled': event('SEARCH','Disabled')
     messages = build(global_rules(ROOT/'rules/global'),rules,fmt,question,context)
     if data.get('memory',True): messages=MEMORY.messages(data.get('conversation'),messages,engine)
     return {'answer':engine.generate(model,messages),'warning':warning}
@@ -93,6 +96,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.valid_host() or not self.authorized(): return self.reply(403,{'error':'Access denied'})
         if self.path not in ('/api/ask','/api/profiles','/api/documents','/api/history'): return self.reply(404,{'error':'Not found'})
         if self.headers.get_content_type()!='application/json': return self.reply(415,{'error':'JSON required'})
+        trace=None
         try:
             length=int(self.headers.get('Content-Length','0'))
             if not 0<length<=(MAX_BODY if self.path=='/api/documents' else 65536): raise ValueError('Request too large or empty')
@@ -111,16 +115,20 @@ class Handler(BaseHTTPRequestHandler):
             conversation=validate_id(data['conversation']) if data.get('conversation') else new_id()
             data['conversation']=conversation
             if type(data.get('memory',True)) is not bool: raise ValueError('Invalid memory setting')
-            result=document(data) if self.path=='/api/documents' else answer(data)
-            result['conversation']=conversation
-            try:
-                HISTORY.add(data.get('question') or 'Summarize attachment',result['answer'],engine=data.get('engine','ollama'),model=data['model'],rules=data['rules'],format=data['format'],attachment=Path(data.get('filename','')).name,conversation=conversation)
-            except Exception:
-                result['warning']=(result.get('warning','')+' History could not be saved.').strip()
+            with request(data.get('log_level',DEFAULT)) as trace:
+                result=document(data) if self.path=='/api/documents' else answer(data)
+                result['conversation']=conversation
+                try:
+                    HISTORY.add(data.get('question') or 'Summarize attachment',result['answer'],engine=data.get('engine','ollama'),model=data['model'],rules=data['rules'],format=data['format'],attachment=Path(data.get('filename','')).name,conversation=conversation)
+                except Exception:
+                    event('HISTORY','Save failed','ERROR')
+                    result['warning']=(result.get('warning','')+' History could not be saved.').strip()
+                else: event('HISTORY','Saved')
+            result['diagnostics']=trace.events
             self.reply(200,result)
-        except (ValueError,KeyError,TypeError) as exc: self.reply(400,{'error':str(exc) if isinstance(exc,ValueError) else 'Invalid request or selection'})
-        except RuntimeError as exc: self.reply(502,{'error':str(exc)})
-        except Exception: self.reply(502,{'error':'Processing failed; check file, dependencies and local services'})
+        except (ValueError,KeyError,TypeError) as exc: self.reply(400,{'error':str(exc) if isinstance(exc,ValueError) else 'Invalid request or selection','diagnostics':trace.events if trace else []})
+        except RuntimeError as exc: self.reply(502,{'error':'Processing failed; check dependencies and services','diagnostics':trace.events if trace else []})
+        except Exception: self.reply(502,{'error':'Processing failed; check file, dependencies and local services','diagnostics':trace.events if trace else []})
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

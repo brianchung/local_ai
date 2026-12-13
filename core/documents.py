@@ -1,5 +1,6 @@
 """Experimental single-file analysis with bounded text chunks."""
 import base64
+from observability.manager import event
 from pathlib import Path
 from datetime import datetime
 from readers.manager import read
@@ -27,6 +28,7 @@ def process(args):
     question=args.question or 'Summarize the source, including key findings and limitations.'
     def generate(q,context=''):
         return engine.generate(model,build(common,rules,fmt,q,context))
+    event('DOCUMENT','Processing',file_type=path.suffix.lower(),vision=args.vision,model=model)
     if args.vision:
         if args.engine!='ollama': raise ValueError('Vision currently supports Ollama only')
         if path.suffix.lower() not in ('.png','.jpg','.jpeg','.webp') or path.stat().st_size>10*1024*1024: raise ValueError('Vision requires an image up to 10 MiB')
@@ -35,6 +37,7 @@ def process(args):
         result=engine.generate(model,messages)
     else:
         parts=chunks(read(path))
+        event('DOCUMENT','Text extracted',chunks=len(parts),characters=sum(map(len,parts)))
         if len(parts)==1: result=generate(question,parts[0])
         else:
             summaries=[generate('Extract source facts relevant to this task: '+question,p) for p in parts]

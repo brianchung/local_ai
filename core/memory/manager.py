@@ -1,5 +1,6 @@
 """Conversation-scoped memory backed by the existing local history database."""
 import json
+from observability.manager import event
 import re
 from pathlib import Path
 from uuid import uuid4
@@ -22,4 +23,6 @@ class MemoryManager:
         validate_id(conversation)
         pairs=self.history.recent(conversation,self.profile['max_pairs'])
         window=getattr(engine,'config',{}).get('context_window') or 4096
-        return inject(messages,pairs,self.profile,window)
+        result=inject(messages,pairs,self.profile,window)
+        event('MEMORY','Context selected',retrieved=len(pairs),included=(len(result)-len(messages))//2,context_window=window)
+        return result
