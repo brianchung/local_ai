@@ -7,7 +7,8 @@ class CLITests(unittest.TestCase):
     @patch('cli.run',return_value=0)
     def test_chat(self,run):
         self.assertEqual(cli.main([]),0)
-        self.assertTrue(run.call_args.args[-1].endswith('main.py'))
+        self.assertTrue(run.call_args.args[1].endswith('main.py'))
+        self.assertEqual(run.call_args.args[2:],('--log-level','INFO'))
     @patch('cli.run',return_value=0)
     def test_web(self,run):
         self.assertEqual(cli.main(['web','--port','9000']),0)
