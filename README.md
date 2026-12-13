@@ -70,3 +70,7 @@ Run `python3 -m remote.server` from the repository root. Open `http://127.0.0.1:
 ## Modular inference engines
 
 Choose Ollama, llama.cpp, LM Studio, vLLM or a generic OpenAI-compatible server. See [engine configuration](engines/README.md). Alternative servers must be installed and started separately. The installer still provisions Ollama.
+
+## System structure
+
+See [Structure — architecture and application flows](structure.md) for the complete system diagrams, module responsibilities, deployment lifecycle and roadmap.
