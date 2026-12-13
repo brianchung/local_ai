@@ -15,12 +15,14 @@ from search.manager import SearchManager
 from search.archive import SearchArchive
 from remote.documents import document, MAX_BODY
 from core.history import History
+from core.memory.manager import MemoryManager,new_id,validate_id
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT/'config/settings.json').read_text())
 PAGE = (ROOT/'remote/index.html').read_bytes()
 LIBRARY = ProfileManager(ROOT)
 HISTORY = History(ROOT/'data/history.sqlite3')
+MEMORY = MemoryManager(HISTORY)
 def profiles(kind):
     return LIBRARY.entries(kind)
 def search_profiles():
@@ -46,6 +48,7 @@ def answer(data):
         try: _,context = manager.execute(question)
         except Exception: warning = 'Search unavailable; answer generated without search.'
     messages = build(global_rules(ROOT/'rules/global'),rules,fmt,question,context)
+    if data.get('memory',True): messages=MEMORY.messages(data.get('conversation'),messages,engine)
     return {'answer':engine.generate(model,messages),'warning':warning}
 
 class Handler(BaseHTTPRequestHandler):
@@ -105,9 +108,13 @@ class Handler(BaseHTTPRequestHandler):
                 elif data['action']=='clear': HISTORY.clear()
                 else: raise ValueError('Invalid history action')
                 return self.reply(200,{'ok':True})
+            conversation=validate_id(data['conversation']) if data.get('conversation') else new_id()
+            data['conversation']=conversation
+            if type(data.get('memory',True)) is not bool: raise ValueError('Invalid memory setting')
             result=document(data) if self.path=='/api/documents' else answer(data)
+            result['conversation']=conversation
             try:
-                HISTORY.add(data.get('question') or 'Summarize attachment',result['answer'],engine=data.get('engine','ollama'),model=data['model'],rules=data['rules'],format=data['format'],attachment=Path(data.get('filename','')).name)
+                HISTORY.add(data.get('question') or 'Summarize attachment',result['answer'],engine=data.get('engine','ollama'),model=data['model'],rules=data['rules'],format=data['format'],attachment=Path(data.get('filename','')).name,conversation=conversation)
             except Exception:
                 result['warning']=(result.get('warning','')+' History could not be saved.').strip()
             self.reply(200,result)

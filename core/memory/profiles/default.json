@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "max_pairs": 5,
+  "max_bytes": 6000,
+  "context_fraction": 0.35,
+  "reserve_tokens": 1024,
+  "cross_conversation": false,
+  "summarization": false
+}
