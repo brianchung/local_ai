@@ -18,7 +18,7 @@ def main():
     fmt = library.get('formats', fn)
     search = SearchManager.select(config['search'])
     common = global_rules(ROOT/'rules/global')
-    print(f'Model: {model} | Rules: {rn} | Format: {fn}')
+    print(f'Model: {model} | Rules: {rn} | Format: {fn} | Parameters: default (locked)')
     while True:
         question = input('Ask (/exit to quit): ').strip()
         if question.lower() in ('/exit', '/bye'): return

@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 from engines.registry import available,load
 from core.selector import choose
+from parameters.manager import resolve
 ROOT=Path(__file__).parent/'profiles'
 class EngineManager:
     @staticmethod
@@ -13,6 +14,7 @@ class EngineManager:
         settings=json.loads((ROOT/(name+'.json')).read_text())
         if name=='ollama': settings.update(config.get('ollama',{}))
         settings.update(config.get('engines',{}).get(name,{}))
+        settings.update(resolve(settings))
         return load(name,settings)
     @staticmethod
     def select(config):

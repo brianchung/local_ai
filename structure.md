@@ -21,6 +21,7 @@ flowchart TD
  Formats --> Prompt
  Search --> Prompt
  Prompt --> Engine[Engine manager and registry]
+ Parameters[Default parameter profile and validation] --> Engine
  Engine --> Ollama
  Engine --> Llama[llama.cpp]
  Engine --> LM[LM Studio]
@@ -57,8 +58,9 @@ Ollama is the baseline engine for installation and health checks. Other engines 
 flowchart TD
  A[Select inference engine] --> B[Discover available models]
  B --> C[Select model]
- C --> D[Select rules category and variation]
- D --> E[Select format category and variation]
+ C --> Z[Default parameters locked]
+ Z --> D[Select rules profile]
+ D --> E[Select format profile]
  E --> F{Search provider}
  F -->|SearXNG| G[Quick / standard / extended profile]
  F -->|Disabled| H[Ready for question]
@@ -69,6 +71,7 @@ flowchart TD
 |---|---|
 | Inference | Ollama, llama.cpp, LM Studio, vLLM, generic compatible API |
 | Model | Dynamically discovered from selected server |
+| Parameters | Default JSON profile, selection locked |
 | Rules | General, research, uncensored, custom |
 | Formats | Conversational, research, structured, technical, custom |
 | Search | SearXNG or disabled |
@@ -90,6 +93,7 @@ flowchart TD
  B[Selected behavioural rules] --> P
  F[Selected answer format] --> P
  P --> E[Selected engine and model]
+ V[Validated default parameters] --> E
  E --> O{Interface}
  O -->|CLI| T[Stream response]
  O -->|Browser| W[Return complete response]
@@ -121,6 +125,11 @@ local_ai/
 │   ├── openai_compatible.py
 │   ├── providers/
 │   └── profiles/
+├── parameters/            # Default generation settings and validation
+│   ├── manager.py
+│   ├── validator.py
+│   ├── schema.json
+│   └── profiles/default.json
 ├── models/                 # Legacy compatibility
 ├── rules/
 │   ├── global/
@@ -153,6 +162,7 @@ local_ai/
 |---|---|---|
 | core | Selection and prompt composition | Python |
 | engines | Inference abstraction and providers | Python / JSON |
+| parameters | Default generation settings and validation | Python / JSON |
 | rules | Behavioural instructions | Markdown |
 | formats | Presentation instructions | Markdown |
 | search | Retrieval, processing and archiving | Python / JSON |
@@ -202,7 +212,8 @@ CI checks do not automatically deploy the application. Review results before pul
 | Remote browser interface | Implemented |
 | GitHub CI | Configured |
 | Conversation history and persistent memory | Planned |
-| Configuration presets | Planned |
+| Default generation parameter module | Implemented; selection locked |
+| Additional configuration presets | Planned |
 | Multi-user management | Planned |
 | NAS file integration | Planned |
 | Document analysis / RAG | Planned |
@@ -232,7 +243,7 @@ The design follows configuration-driven development, composition, dependency inv
 
 - Live deployment and integration testing remain necessary.
 - The installer and health check intentionally target baseline Ollama.
-- The remote browser currently requires Ollama during initial connection and returns non-streaming responses.
+- The remote browser can manage profiles without a running engine and returns non-streaming responses.
 - Remote access is single-user, loopback-only and intended for SSH tunnelling, not public exposure.
 - llama.cpp and SearXNG default ports may conflict.
 - CLI and browser share modules but retain some duplicated orchestration.

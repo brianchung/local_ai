@@ -74,3 +74,7 @@ Choose Ollama, llama.cpp, LM Studio, vLLM or a generic OpenAI-compatible server.
 ## System structure
 
 See [Structure — architecture and application flows](structure.md) for the complete system diagrams, module responsibilities, deployment lifecycle and roadmap.
+
+## Generation parameters
+
+The shared [parameters module](parameters/README.md) loads the default profile automatically. CLI and browser selection are locked for now. Existing engine settings retain precedence; optional unset values use server defaults.
