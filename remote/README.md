@@ -18,3 +18,7 @@ On the client, create a tunnel (replace USER and HOST with your Fedora login and
 Keep the tunnel running and open http://127.0.0.1:8765 on the client. Android requires an SSH client supporting local port forwarding. For access outside the home network, use a private VPN or mesh VPN to reach SSH; do not forward the web server or Ollama ports on your router.
 
 The server is loopback-only and requires a random session token. It uses plain HTTP inside the encrypted SSH tunnel. No browser token persistence, chat history, streaming or concurrent requests. All users share the server's search archive. Do not use as a public or multi-tenant service. The token is printed to the terminal; keep it private. Stop with Ctrl+C. Live deployment has not been verified.
+
+## Control panel
+
+Chat, Rules and Formats tabs support engine/model selection and persistent profile creation, editing, duplication and deletion. Local overrides live in data/profiles; deletion markers hide bundled profiles without modifying tracked files. Backups live in backups/profiles. Both CLI and browser read merged profiles. Global rules are protected. Category creation is implicit in category/name. No external frontend assets are required. Initial login does not require a running engine. Rename, import/export and Markdown preview are not yet implemented.

@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
-from core.selector import choose, profile
+from core.selector import choose
+from core.profile_manager import ProfileManager
 from core.prompt_builder import global_rules, build
 from engines.manager import EngineManager
 from search.manager import SearchManager
@@ -10,8 +11,11 @@ def main():
     config = json.loads((ROOT/'config/settings.json').read_text())
     engine = EngineManager.select(config)
     model = choose('Model', engine.list_models())
-    rn, rules = profile(ROOT/'rules', 'Rules', ('global',))
-    fn, fmt = profile(ROOT/'formats', 'Format')
+    library = ProfileManager(ROOT)
+    rn = choose('Rules', sorted(library.entries('rules')))
+    rules = library.get('rules', rn)
+    fn = choose('Format', sorted(library.entries('formats')))
+    fmt = library.get('formats', fn)
     search = SearchManager.select(config['search'])
     common = global_rules(ROOT/'rules/global')
     print(f'Model: {model} | Rules: {rn} | Format: {fn}')

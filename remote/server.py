@@ -7,7 +7,7 @@ import secrets
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-from core.selector import discover_profiles
+from core.profile_manager import ProfileManager
 from core.prompt_builder import build, global_rules
 from engines.manager import EngineManager
 from search.registry import available, load
@@ -17,9 +17,9 @@ from search.archive import SearchArchive
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT/'config/settings.json').read_text())
 PAGE = (ROOT/'remote/index.html').read_bytes()
+LIBRARY = ProfileManager(ROOT)
 def profiles(kind):
-    root = ROOT/kind
-    return {f'{d.name}/{n}':p for d in sorted(root.iterdir()) if d.is_dir() and d.name != 'global' for n,p in discover_profiles(d).items()}
+    return LIBRARY.entries(kind)
 def search_profiles():
     return {p.stem:p for p in (ROOT/'search/profiles').glob('*.json')}
 def answer(data):
@@ -68,22 +68,34 @@ class Handler(BaseHTTPRequestHandler):
         if not self.valid_host(): return self.reply(403,{'error':'Invalid host'})
         if self.path=='/': return self.send_data(200,PAGE,'text/html; charset=utf-8')
         if not self.authorized(): return self.reply(401,{'error':'Authentication required'})
-        if urlsplit(self.path).path!='/api/options': return self.reply(404,{'error':'Not found'})
+        if urlsplit(self.path).path not in ('/api/options','/api/models','/api/profiles'): return self.reply(404,{'error':'Not found'})
         try:
             from urllib.parse import parse_qs
-            name=parse_qs(urlsplit(self.path).query).get('engine',['ollama'])[0]
-            self.reply(200,{'engines':EngineManager.available(),'models':EngineManager.create(name,CONFIG).list_models(),'rules':list(profiles('rules')),'formats':list(profiles('formats')),'providers':available(),'search_profiles':sorted(search_profiles())})
+            query=parse_qs(urlsplit(self.path).query)
+            path=urlsplit(self.path).path
+            if path=='/api/profiles':
+                kind=query['kind'][0]
+                if 'name' in query: return self.reply(200,{'content':LIBRARY.get(kind,query['name'][0])})
+                return self.reply(200,{'names':sorted(LIBRARY.entries(kind))})
+            if path=='/api/models': return self.reply(200,{'models':EngineManager.create(query.get('engine',['ollama'])[0],CONFIG).list_models()})
+            self.reply(200,{'engines':EngineManager.available(),'models':[],'rules':list(profiles('rules')),'formats':list(profiles('formats')),'providers':available(),'search_profiles':sorted(search_profiles())})
         except Exception: self.reply(503,{'error':'Unable to load options; check selected engine'})
     def do_POST(self):
         if not self.valid_host() or not self.authorized(): return self.reply(403,{'error':'Access denied'})
-        if self.path!='/api/ask': return self.reply(404,{'error':'Not found'})
+        if self.path not in ('/api/ask','/api/profiles'): return self.reply(404,{'error':'Not found'})
         if self.headers.get_content_type()!='application/json': return self.reply(415,{'error':'JSON required'})
         try:
             length=int(self.headers.get('Content-Length','0'))
             if not 0<length<=65536: raise ValueError()
             data=json.loads(self.rfile.read(length))
+            if self.path=='/api/profiles':
+                action=data['action']
+                if action=='delete': LIBRARY.delete(data['kind'],data['name'])
+                elif action in ('create','update'): LIBRARY.save(data['kind'],data['name'],data['content'],create=action=='create')
+                else: raise ValueError('Invalid action')
+                return self.reply(200,{'names':sorted(LIBRARY.entries(data['kind']))})
             self.reply(200,answer(data))
-        except (ValueError,KeyError,TypeError): self.reply(400,{'error':'Invalid request or selection'})
+        except (ValueError,KeyError,TypeError) as exc: self.reply(400,{'error':str(exc) if isinstance(exc,ValueError) else 'Invalid request or selection'})
         except Exception: self.reply(502,{'error':'Inference failed; check local services'})
 
 def main():
