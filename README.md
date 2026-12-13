@@ -112,3 +112,7 @@ Supports text PDF, DOCX, XLSX, PPTX, TXT, MD, CSV and OCR images; vision uses Ol
 ### Browser document processing
 
 The Chat tab accepts one attachment by browse or drag-and-drop (25 MiB maximum; vision images 10 MiB). Choose OCR or Ollama vision for images, enter a question or leave it blank for a summary, and select chat-only, DOCX, PDF or Markdown output. Authenticated JSON upload uses temporary files, removed after processing. Generated exports are returned for browser download, not permanently stored on the server. Web search is skipped for attachments. Install optional document dependencies first. Single-threaded processing, no progress streaming or cancellation, no multiple files. Only use trusted files; parsers are not sandboxed. Browser integration testing pending.
+
+### Local chat history
+
+The History tab lists successful web chat and attachment requests and interactive CLI questions. Search questions, answers or attachment names, view full answers and metadata, reuse questions, delete individual entries or clear all history. SQLite data/history.sqlite3 is local and gitignored. Attachments and generated files are not retained in history. History is not passed to inference as conversational memory. CLI document commands are not logged yet. No encryption or secure erasure; protect the local database and backups. Browser testing pending.

@@ -14,11 +14,13 @@ from search.registry import available, load
 from search.manager import SearchManager
 from search.archive import SearchArchive
 from remote.documents import document, MAX_BODY
+from core.history import History
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT/'config/settings.json').read_text())
 PAGE = (ROOT/'remote/index.html').read_bytes()
 LIBRARY = ProfileManager(ROOT)
+HISTORY = History(ROOT/'data/history.sqlite3')
 def profiles(kind):
     return LIBRARY.entries(kind)
 def search_profiles():
@@ -69,11 +71,14 @@ class Handler(BaseHTTPRequestHandler):
         if not self.valid_host(): return self.reply(403,{'error':'Invalid host'})
         if self.path=='/': return self.send_data(200,PAGE,'text/html; charset=utf-8')
         if not self.authorized(): return self.reply(401,{'error':'Authentication required'})
-        if urlsplit(self.path).path not in ('/api/options','/api/models','/api/profiles'): return self.reply(404,{'error':'Not found'})
+        if urlsplit(self.path).path not in ('/api/options','/api/models','/api/profiles','/api/history'): return self.reply(404,{'error':'Not found'})
         try:
             from urllib.parse import parse_qs
             query=parse_qs(urlsplit(self.path).query)
             path=urlsplit(self.path).path
+            if path=='/api/history':
+                if 'id' in query: return self.reply(200,HISTORY.get(int(query['id'][0])))
+                return self.reply(200,{'entries':HISTORY.list(query.get('q',[''])[0][:500],int(query.get('offset',['0'])[0]))})
             if path=='/api/profiles':
                 kind=query['kind'][0]
                 if 'name' in query: return self.reply(200,{'content':LIBRARY.get(kind,query['name'][0])})
@@ -83,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception: self.reply(503,{'error':'Unable to load options; check selected engine'})
     def do_POST(self):
         if not self.valid_host() or not self.authorized(): return self.reply(403,{'error':'Access denied'})
-        if self.path not in ('/api/ask','/api/profiles','/api/documents'): return self.reply(404,{'error':'Not found'})
+        if self.path not in ('/api/ask','/api/profiles','/api/documents','/api/history'): return self.reply(404,{'error':'Not found'})
         if self.headers.get_content_type()!='application/json': return self.reply(415,{'error':'JSON required'})
         try:
             length=int(self.headers.get('Content-Length','0'))
@@ -95,8 +100,17 @@ class Handler(BaseHTTPRequestHandler):
                 elif action in ('create','update'): LIBRARY.save(data['kind'],data['name'],data['content'],create=action=='create')
                 else: raise ValueError('Invalid action')
                 return self.reply(200,{'names':sorted(LIBRARY.entries(data['kind']))})
-            if self.path=='/api/documents': return self.reply(200,document(data))
-            self.reply(200,answer(data))
+            if self.path=='/api/history':
+                if data['action']=='delete': HISTORY.delete(int(data['id']))
+                elif data['action']=='clear': HISTORY.clear()
+                else: raise ValueError('Invalid history action')
+                return self.reply(200,{'ok':True})
+            result=document(data) if self.path=='/api/documents' else answer(data)
+            try:
+                HISTORY.add(data.get('question') or 'Summarize attachment',result['answer'],engine=data.get('engine','ollama'),model=data['model'],rules=data['rules'],format=data['format'],attachment=Path(data.get('filename','')).name)
+            except Exception:
+                result['warning']=(result.get('warning','')+' History could not be saved.').strip()
+            self.reply(200,result)
         except (ValueError,KeyError,TypeError) as exc: self.reply(400,{'error':str(exc) if isinstance(exc,ValueError) else 'Invalid request or selection'})
         except RuntimeError as exc: self.reply(502,{'error':str(exc)})
         except Exception: self.reply(502,{'error':'Processing failed; check file, dependencies and local services'})
