@@ -4,48 +4,17 @@ AI test on local machine. A modular Python application using Ollama, Markdown ru
 
 ## Status
 
-Initial application source upload is pending. Installation commands require the Deployment Edition source files in this repository.
+Application source is available on the main branch (v0.5.0 development release). Fresh-machine deployment is not yet verified.
 
-## 1. Initial upload from Fedora
+## 1. Requirements
 
-Extract the Deployment Edition ZIP to `~/local-ai`. Install Git and authenticate:
+Linux (Fedora preferred), Python 3.10+, Git, Ollama and an installed model. SearXNG is optional. The guided installer can install missing dependencies. No pip packages are required.
 
-```bash
-sudo dnf install git gh -y
-gh auth login
-cd ~
-git clone https://github.com/brianchung/local_ai.git
-cd local_ai
-```
-
-Copy the reviewed application files from `~/local-ai` into this clone, preserving `.git` and this README. Before staging, add these exclusions to `.gitignore`:
-
-```gitignore
-data/
-logs/
-backups/
-.env
-.venv/
-__pycache__/
-*.pyc
-*.db
-*.sqlite3
-config/settings.local.json
-```
-
-This repository is public. Inspect all settings, profiles and staged files for private information and credentials. The ignore list alone does not guarantee privacy.
-
-```bash
-git add .
-git diff --cached --stat
-git diff --cached
-git commit -m "Add local AI deployment edition"
-git push origin main
-```
+Personal search archives and generated deployment secrets are excluded by `.gitignore`. Review tracked settings and profiles before pushing changes to this public repository.
 
 ## 2. Deploy on a new Linux machine
 
-After the source upload is complete, install Git (Fedora: `sudo dnf install git`; Debian/Ubuntu: `sudo apt install git`). Then:
+Install Git (Fedora: `sudo dnf install git`; Debian/Ubuntu: `sudo apt install git`). Then:
 
 ```bash
 git clone https://github.com/brianchung/local_ai.git
