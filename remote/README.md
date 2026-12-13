@@ -1,6 +1,6 @@
 # Remote browser access
 
-From the repository root run:
+Run `ask-ai web` or, from the repository root:
 
     python3 -m remote.server
 

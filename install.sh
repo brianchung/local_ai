@@ -50,14 +50,14 @@ if ! curl -fsSG --max-time 15 --data-urlencode q=Linux --data-urlencode format=j
 fi
 mkdir -p "$HOME/.local/bin"
 launcher="$HOME/.local/bin/ask-ai"
-if [[ -e $launcher ]] && ! grep -q '^# local-ai managed launcher$' "$launcher"; then echo "Existing launcher preserved: $launcher"; else
- printf '#!/usr/bin/env bash\n# local-ai managed launcher\nexec python3 %q "$@"\n' "$ROOT/main.py" > "$launcher"; chmod +x "$launcher"
+if [[ -L $launcher || ( -e $launcher && ! -f $launcher ) ]] || { [[ -e $launcher ]] && ! grep -q '^# local-ai managed launcher$' "$launcher"; }; then
+ echo "Existing launcher preserved: $launcher"
+ exit 1
 fi
-# Remove only the old launcher managed by this project, after installing the new one.
+printf '#!/usr/bin/env bash\n# local-ai managed launcher\nexec python3 %q "$@"\n' "$ROOT/cli.py" > "$launcher"
+chmod +x "$launcher"
 legacy="$HOME/.local/bin/ask2"
-if [[ -f $launcher && ! -L $launcher ]] && grep -q '^# local-ai managed launcher with $launcher (ensure ~/.local/bin is on PATH)"
- "$launcher" && [[ -f $legacy && ! -L $legacy ]] && grep -q '^# local-ai managed launcher with $launcher (ensure ~/.local/bin is on PATH)"
- "$legacy"; then
+if [[ -f $legacy && ! -L $legacy ]] && grep -q '^# local-ai managed launcher$' "$legacy"; then
  rm -- "$legacy"
 fi
 python3 scripts/healthcheck.py

@@ -36,7 +36,23 @@ Alternatively, from the repository directory:
 python3 main.py
 ```
 
-Select a model, rule profile, answer format and search profile, then enter a question.
+Select an engine, model, rule profile, answer format and search profile, then enter a question.
+
+### CLI commands
+
+| Command | Purpose |
+|---|---|
+| `ask-ai` or `ask-ai chat` | Interactive AI session |
+| `ask-ai web` | Start browser interface (optional `--port`) |
+| `ask-ai status` | Health check |
+| `ask-ai models --engine ollama` | List models for an engine |
+| `ask-ai config` | Show configuration paths |
+| `ask-ai config validate` | Validate engine and parameter configuration |
+| `ask-ai update` | Pull fast-forward changes on clean main and run tests |
+| `ask-ai version` | Installed version |
+| `ask-ai --help` | Command help |
+
+Existing installations must rerun `bash install.sh` once to point the launcher at cli.py. Until then, use `python3 cli.py --help` from the repository root. Update does not install dependencies, restart services or roll back failed tests. Configuration editing remains manual.
 
 ## 4. Customize without code changes
 
@@ -68,7 +84,7 @@ Fedora is the primary target. Fresh-machine deployment has not been verified. Ol
 
 ## Remote browser access
 
-Run `python3 -m remote.server` from the repository root. Open `http://127.0.0.1:8765` and enter the generated access token. For another device, use SSH local port forwarding. See [remote access setup](remote/README.md). This is a single-user development server, not a public web service.
+Run `ask-ai web` or `python3 -m remote.server` from the repository root. Open `http://127.0.0.1:8765` and enter the generated access token. For another device, use SSH local port forwarding. See [remote access setup](remote/README.md). This is a single-user development server, not a public web service.
 
 ## Modular inference engines
 

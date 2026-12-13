@@ -6,7 +6,9 @@ This project is a configuration-driven local AI orchestration platform. Deployme
 
 ```mermaid
 flowchart TD
- CLI[Terminal CLI] --> Main[main.py]
+ CLI[ask-ai command] --> Dispatcher[cli.py]
+ Dispatcher --> Main[main.py]
+ Dispatcher --> Remote
  Mobile[Mobile / DeX / desktop browser] --> SSH[SSH tunnel]
  SSH --> Remote[Remote server and token authentication]
  Main --> Core[Shared orchestration modules]
@@ -107,6 +109,7 @@ Global rules take precedence over selected behavioural rules, which take precede
 
 ```text
 local_ai/
+├── cli.py                  # Command dispatcher
 ├── main.py
 ├── install.sh
 ├── README.md
