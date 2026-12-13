@@ -21,6 +21,18 @@ def parser():
     config.add_argument('action',nargs='?',choices=['paths','validate'],default='paths')
     sub.add_parser('update',help='Fast-forward update from GitHub and run tests')
     sub.add_parser('version',help='Show installed version')
+    for command in ('read','summarize'):
+        doc=sub.add_parser(command,help='Analyze a local file')
+        doc.add_argument('file')
+        doc.add_argument('--engine',default='ollama')
+        doc.add_argument('--model')
+        doc.add_argument('--rules')
+        doc.add_argument('--format')
+        doc.add_argument('--question')
+        doc.add_argument('--vision',action='store_true')
+        if command=='summarize':
+            doc.add_argument('--output',choices=['docx','md','pdf'],default='docx')
+            doc.add_argument('--destination')
     return p
 
 def run(*args):
@@ -54,6 +66,9 @@ def main(argv=None):
             print((ROOT/'VERSION').read_text().strip())
             return 0
         if args.command=='update': return update()
+        if args.command in ('read','summarize'):
+            from core.documents import analyze
+            return analyze(args)
         if args.command=='config' and args.action=='paths':
             for name in ('config/settings.json','engines/profiles','parameters/profiles/default.json','rules','formats','data/profiles','search/profiles'):
                 print(ROOT/name)

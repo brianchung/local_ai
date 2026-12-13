@@ -254,3 +254,7 @@ The design follows configuration-driven development, composition, dependency inv
 - Alternative engines must be installed separately.
 
 See [README](README.md), [engine configuration](engines/README.md) and [remote access](remote/README.md).
+
+## 11. Experimental file processing
+
+CLI read/summarize commands use readers/providers for extraction, core/documents.py for chunked inference or Ollama vision, and exporters/providers for DOCX, Markdown and PDF. Optional dependencies live in .venv. Browser upload and scanned PDF OCR remain planned.

@@ -97,3 +97,14 @@ See [Structure — architecture and application flows](structure.md) for the com
 ## Generation parameters
 
 The shared [parameters module](parameters/README.md) loads the default profile automatically. CLI and browser selection are locked for now. Existing engine settings retain precedence; optional unset values use server defaults.
+
+## Experimental document processing
+
+Run `bash install-documents.sh` to install optional libraries into .venv, then rerun `bash install.sh` to refresh the launcher. Alternatively invoke `.venv/bin/python cli.py` directly. Fedora OCR: `sudo dnf install tesseract`.
+
+    ask-ai read report.pdf
+    ask-ai summarize report.pdf --output docx
+    ask-ai summarize screenshot.png --vision --model YOUR_VISION_MODEL
+    ask-ai summarize notes.txt --output md --question "Extract key findings"
+
+Supports text PDF, DOCX, XLSX, PPTX, TXT, MD, CSV and OCR images; vision uses Ollama with an installed vision-capable model. Exports DOCX, Markdown and basic PDF to data/exports by default. Use --destination for an explicit new output path. Files are not overwritten. Relative input paths are resolved from the invoking directory. No web search is used. Configured inference endpoints receive extracted text or images; use local endpoints for privacy. Large text is summarized in chunks with possible loss of detail. Scanned PDF OCR, browser uploads, layout analysis, multilingual PDF fonts and template selection are not implemented. Treat untrusted files cautiously; parsers are not sandboxed. Live integration testing pending.

@@ -54,7 +54,7 @@ if [[ -L $launcher || ( -e $launcher && ! -f $launcher ) ]] || { [[ -e $launcher
  echo "Existing launcher preserved: $launcher"
  exit 1
 fi
-printf '#!/usr/bin/env bash\n# local-ai managed launcher\nexec python3 %q "$@"\n' "$ROOT/cli.py" > "$launcher"
+printf '#!/usr/bin/env bash\n# local-ai managed launcher\nroot=%q\nif [[ -x "$root/.venv/bin/python" ]]; then exec "$root/.venv/bin/python" "$root/cli.py" "$@"; fi\nexec python3 "$root/cli.py" "$@"\n' "$ROOT" > "$launcher"
 chmod +x "$launcher"
 legacy="$HOME/.local/bin/ask2"
 if [[ -f $legacy && ! -L $legacy ]] && grep -q '^# local-ai managed launcher$' "$legacy"; then
