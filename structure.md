@@ -1,0 +1,242 @@
+# Local AI — System structure
+
+This project is a configuration-driven local AI orchestration platform. Deployment, interfaces, inference, rules, formats, search and storage are separated into modules.
+
+## 1. Overall architecture
+
+```mermaid
+flowchart TD
+ CLI[Terminal CLI] --> Main[main.py]
+ Mobile[Mobile / DeX / desktop browser] --> SSH[SSH tunnel]
+ SSH --> Remote[Remote server and token authentication]
+ Main --> Core[Shared orchestration modules]
+ Remote --> Core
+ Core --> Rules[Markdown behavioural rules]
+ Core --> Formats[Markdown answer formats]
+ Core --> Search[Search manager and registry]
+ Search --> SearXNG[SearXNG or offline mode]
+ Search --> Archive[Private Markdown search archives]
+ Core --> Prompt[Prompt builder]
+ Rules --> Prompt
+ Formats --> Prompt
+ Search --> Prompt
+ Prompt --> Engine[Engine manager and registry]
+ Engine --> Ollama
+ Engine --> Llama[llama.cpp]
+ Engine --> LM[LM Studio]
+ Engine --> vLLM
+ Engine --> API[OpenAI-compatible API]
+ Ollama --> Output[Generated answer]
+ Llama --> Output
+ LM --> Output
+ vLLM --> Output
+ API --> Output
+ Output --> CLI
+ Output --> Mobile
+```
+
+## 2. Deployment
+
+```mermaid
+flowchart TD
+ A[Clone or pull GitHub repository] --> B[Run install.sh]
+ B --> C[Detect Linux distribution and dependencies]
+ C --> D[Install or reuse Ollama]
+ D --> E[Check models / offer lightweight model download]
+ E --> F[Optional SearXNG deployment with Podman]
+ F --> G[Configure ask2 launcher]
+ G --> H[Health check]
+ H --> I[CLI or remote server]
+```
+
+Ollama is the baseline engine for installation and health checks. Other engines are optional and must be installed separately. Existing services and models should be reused.
+
+## 3. Runtime configuration
+
+```mermaid
+flowchart TD
+ A[Select inference engine] --> B[Discover available models]
+ B --> C[Select model]
+ C --> D[Select rules category and variation]
+ D --> E[Select format category and variation]
+ E --> F{Search provider}
+ F -->|SearXNG| G[Quick / standard / extended profile]
+ F -->|Disabled| H[Ready for question]
+ G --> H
+```
+
+| Layer | Examples |
+|---|---|
+| Inference | Ollama, llama.cpp, LM Studio, vLLM, generic compatible API |
+| Model | Dynamically discovered from selected server |
+| Rules | General, research, uncensored, custom |
+| Formats | Conversational, research, structured, technical, custom |
+| Search | SearXNG or disabled |
+| Search profiles | Quick, standard, extended |
+
+## 4. Question processing lifecycle
+
+```mermaid
+flowchart TD
+ Q[User question] --> S{Search enabled?}
+ S -->|Yes| R[Retrieve search snippets]
+ R --> D[Deduplicate URLs and apply result limits]
+ D --> C[Build numbered context]
+ C --> A[Save Markdown archive]
+ A --> P[Assemble prompt]
+ S -->|No| P
+ R -->|Search failure| P
+ G[Current date and global rules] --> P
+ B[Selected behavioural rules] --> P
+ F[Selected answer format] --> P
+ P --> E[Selected engine and model]
+ E --> O{Interface}
+ O -->|CLI| T[Stream response]
+ O -->|Browser| W[Return complete response]
+ T --> N[Ready for next question]
+ W --> N
+```
+
+Global rules take precedence over selected behavioural rules, which take precedence over format instructions. Retrieved material is untrusted reference data. Search archives are created before inference, not after answer generation. Questions are currently independent; conversation history is not yet implemented.
+
+## 5. Repository structure
+
+```text
+local_ai/
+├── main.py
+├── install.sh
+├── README.md
+├── structure.md
+├── VERSION
+├── .gitignore
+├── .github/workflows/
+├── config/settings.json
+├── core/
+│   ├── selector.py
+│   └── prompt_builder.py
+├── engines/
+│   ├── base.py
+│   ├── manager.py
+│   ├── registry.py
+│   ├── openai_compatible.py
+│   ├── providers/
+│   └── profiles/
+├── models/                 # Legacy compatibility
+├── rules/
+│   ├── global/
+│   ├── general/
+│   ├── research/
+│   └── uncensored/
+├── formats/
+│   ├── conversational/
+│   ├── research/
+│   ├── structured/
+│   └── technical/
+├── search/
+│   ├── base.py
+│   ├── manager.py
+│   ├── registry.py
+│   ├── archive.py
+│   ├── providers/
+│   ├── processors/
+│   └── profiles/
+├── remote/
+│   ├── server.py
+│   ├── index.html
+│   └── README.md
+├── scripts/healthcheck.py
+├── tests/
+└── data/search_results/    # Generated locally; ignored by Git
+```
+
+| Module | Responsibility | Format |
+|---|---|---|
+| core | Selection and prompt composition | Python |
+| engines | Inference abstraction and providers | Python / JSON |
+| rules | Behavioural instructions | Markdown |
+| formats | Presentation instructions | Markdown |
+| search | Retrieval, processing and archiving | Python / JSON |
+| remote | Browser interface and authentication | Python / HTML |
+| config | Application settings | JSON |
+| data | Private search archives | Markdown |
+| tests | Automated tests | Python |
+| scripts | Health checks | Python |
+| .github | Continuous integration | YAML |
+
+## 6. Extension workflow
+
+| Requirement | Action | Core changes |
+|---|---|---|
+| New model | Download or load in engine | No |
+| New rules or format | Add Markdown profile | No |
+| New category | Add folder with profiles | No |
+| Search limits | Edit JSON profile | No |
+| Engine endpoint | Edit JSON configuration | No |
+| New engine | Add trusted provider and matching JSON profile | Usually no |
+| New search provider | Add trusted provider and configuration | Usually no |
+| New machine | Clone and run installer | No |
+| Conversation memory | Implement memory subsystem | Yes |
+| Multi-user access | Implement authentication and storage isolation | Yes |
+
+## 7. Development and deployment lifecycle
+
+```mermaid
+flowchart LR
+ A[Development: VS Code / ChatGPT] --> B[GitHub repository]
+ B --> C[GitHub Actions: syntax and unit tests]
+ C --> D[Review test results]
+ D --> E[Fedora VM]
+ D --> F[Future dedicated Linux server]
+```
+
+CI checks do not automatically deploy the application. Review results before pulling changes onto a deployment machine.
+
+## 8. Capability status
+
+| Capability | Status |
+|---|---|
+| Modular inference engines and model selection | Implemented |
+| Modular rules and formats | Implemented |
+| Modular web search and Markdown archives | Implemented |
+| Guided installer and health check | Implemented |
+| Remote browser interface | Implemented |
+| GitHub CI | Configured |
+| Conversation history and persistent memory | Planned |
+| Configuration presets | Planned |
+| Multi-user management | Planned |
+| NAS file integration | Planned |
+| Document analysis / RAG | Planned |
+| Image generation and automation | Planned |
+
+## 9. Long-term direction
+
+```mermaid
+flowchart TD
+ A[Personal AI platform: CLI / web / mobile / API] --> B[Central AI orchestrator]
+ B --> C[Inference]
+ B --> D[Web search]
+ B --> E[Profiles]
+ B -.-> F[Memory]
+ B -.-> G[NAS files]
+ B -.-> H[Documents / RAG]
+ B -.-> I[Image AI]
+ B -.-> J[Multi-user]
+ B -.-> K[Automation]
+```
+
+Solid connections represent existing capabilities; dashed connections represent future plans. A general-purpose public API and unified orchestrator are architectural goals, not completed features.
+
+The design follows configuration-driven development, composition, dependency inversion and interchangeable provider interfaces. Rules and formats resemble component variants in a design system; configuration resembles tokens.
+
+## 10. Known limitations
+
+- Live deployment and integration testing remain necessary.
+- The installer and health check intentionally target baseline Ollama.
+- The remote browser currently requires Ollama during initial connection and returns non-streaming responses.
+- Remote access is single-user, loopback-only and intended for SSH tunnelling, not public exposure.
+- llama.cpp and SearXNG default ports may conflict.
+- CLI and browser share modules but retain some duplicated orchestration.
+- Search snippets and generated citations are not independently verified; prompt instructions do not guarantee compliance.
+- Alternative engines must be installed separately.
+
+See [README](README.md), [engine configuration](engines/README.md) and [remote access](remote/README.md).
