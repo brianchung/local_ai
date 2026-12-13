@@ -22,3 +22,7 @@ The server is loopback-only and requires a random session token. It uses plain H
 ## Control panel
 
 Chat, Rules and Formats tabs support engine/model selection and persistent profile creation, editing, duplication and deletion. Local overrides live in data/profiles; deletion markers hide bundled profiles without modifying tracked files. Backups live in backups/profiles. Both CLI and browser read merged profiles. Global rules are protected. Category creation is implicit in category/name. No external frontend assets are required. Initial login does not require a running engine. Rename, import/export and Markdown preview are not yet implemented.
+
+### Browser document processing
+
+The Chat tab accepts one attachment by browse or drag-and-drop (25 MiB maximum; vision images 10 MiB). Choose OCR or Ollama vision for images, enter a question or leave it blank for a summary, and select chat-only, DOCX, PDF or Markdown output. Authenticated JSON upload uses temporary files, removed after processing. Generated exports are returned for browser download, not permanently stored on the server. Web search is skipped for attachments. Install optional document dependencies first. Single-threaded processing, no progress streaming or cancellation, no multiple files. Only use trusted files; parsers are not sandboxed. Browser integration testing pending.

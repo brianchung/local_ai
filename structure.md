@@ -257,4 +257,8 @@ See [README](README.md), [engine configuration](engines/README.md) and [remote a
 
 ## 11. Experimental file processing
 
-CLI read/summarize commands use readers/providers for extraction, core/documents.py for chunked inference or Ollama vision, and exporters/providers for DOCX, Markdown and PDF. Optional dependencies live in .venv. Browser upload and scanned PDF OCR remain planned.
+CLI read/summarize commands use readers/providers for extraction, core/documents.py for chunked inference or Ollama vision, and exporters/providers for DOCX, Markdown and PDF. Optional dependencies live in .venv. Browser upload is implemented; scanned PDF OCR remains planned.
+
+### Browser document processing
+
+The Chat tab accepts one attachment by browse or drag-and-drop (25 MiB maximum; vision images 10 MiB). Choose OCR or Ollama vision for images, enter a question or leave it blank for a summary, and select chat-only, DOCX, PDF or Markdown output. Authenticated JSON upload uses temporary files, removed after processing. Generated exports are returned for browser download, not permanently stored on the server. Web search is skipped for attachments. Install optional document dependencies first. Single-threaded processing, no progress streaming or cancellation, no multiple files. Only use trusted files; parsers are not sandboxed. Browser integration testing pending.

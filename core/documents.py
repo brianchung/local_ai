@@ -13,7 +13,7 @@ import json
 ROOT=Path(__file__).resolve().parents[1]
 def chunks(text,size=4000):
     return [text[i:i+size] for i in range(0,len(text),size)]
-def analyze(args):
+def process(args):
     path=Path(args.file).expanduser().resolve()
     config=json.loads((ROOT/'config/settings.json').read_text())
     engine=EngineManager.create(args.engine,config)
@@ -47,6 +47,11 @@ def analyze(args):
                 summaries=merged
             result=generate(question,summaries[0][:4000])
     if not result.strip(): raise ValueError('Model returned no text')
+    return result
+
+def analyze(args):
+    path=Path(args.file).expanduser().resolve()
+    result=process(args)
     if args.command=='read':
         print(result)
     else:

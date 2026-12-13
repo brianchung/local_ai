@@ -13,6 +13,7 @@ from engines.manager import EngineManager
 from search.registry import available, load
 from search.manager import SearchManager
 from search.archive import SearchArchive
+from remote.documents import document, MAX_BODY
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = json.loads((ROOT/'config/settings.json').read_text())
@@ -82,11 +83,11 @@ class Handler(BaseHTTPRequestHandler):
         except Exception: self.reply(503,{'error':'Unable to load options; check selected engine'})
     def do_POST(self):
         if not self.valid_host() or not self.authorized(): return self.reply(403,{'error':'Access denied'})
-        if self.path not in ('/api/ask','/api/profiles'): return self.reply(404,{'error':'Not found'})
+        if self.path not in ('/api/ask','/api/profiles','/api/documents'): return self.reply(404,{'error':'Not found'})
         if self.headers.get_content_type()!='application/json': return self.reply(415,{'error':'JSON required'})
         try:
             length=int(self.headers.get('Content-Length','0'))
-            if not 0<length<=65536: raise ValueError()
+            if not 0<length<=(MAX_BODY if self.path=='/api/documents' else 65536): raise ValueError('Request too large or empty')
             data=json.loads(self.rfile.read(length))
             if self.path=='/api/profiles':
                 action=data['action']
@@ -94,9 +95,11 @@ class Handler(BaseHTTPRequestHandler):
                 elif action in ('create','update'): LIBRARY.save(data['kind'],data['name'],data['content'],create=action=='create')
                 else: raise ValueError('Invalid action')
                 return self.reply(200,{'names':sorted(LIBRARY.entries(data['kind']))})
+            if self.path=='/api/documents': return self.reply(200,document(data))
             self.reply(200,answer(data))
         except (ValueError,KeyError,TypeError) as exc: self.reply(400,{'error':str(exc) if isinstance(exc,ValueError) else 'Invalid request or selection'})
-        except Exception: self.reply(502,{'error':'Inference failed; check local services'})
+        except RuntimeError as exc: self.reply(502,{'error':str(exc)})
+        except Exception: self.reply(502,{'error':'Processing failed; check file, dependencies and local services'})
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
