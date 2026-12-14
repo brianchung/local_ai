@@ -43,7 +43,8 @@ Select an engine, model, rule profile, answer format and search profile, then en
 | Command | Purpose |
 |---|---|
 | `ask-ai` or `ask-ai chat` | Interactive AI session |
-| `ask-ai web` | Start browser interface (optional `--port`) |
+| `ask-ai web` | Start authenticated browser interface (optional `--port`) |
+| `ask-ai web --local` | Start browser interface without token (trusted local use only) |
 | `ask-ai status` | Health check |
 | `ask-ai models --engine ollama` | List models for an engine |
 | `ask-ai config` | Show configuration paths |
@@ -124,3 +125,7 @@ Chat memory is enabled by default. The core/memory module uses the existing loca
 ### Execution diagnostics
 
 Default INFO; CLI `ask-ai --verbose`, `ask-ai --debug`, `ask-ai --quiet` (flags before subcommand). Browser Chat has INFO/DEBUG/ERROR/OFF selector and collapsible execution details returned after each request, including failed processing requests. Terminal events appear as stages execute. Shared observability module captures elapsed times, search counts, memory selection, inference stages, numeric generation options in DEBUG (excluding stop strings), actual provider telemetry when supplied, document extraction and exports. No prompt bodies, raw responses, credentials or endpoint URLs in diagnostic events. Diagnostics are transient, not archived. Browser live event streaming, TRACE payload inspection, persistent logs and exact token estimates are deferred. Live testing pending.
+
+### Local browser mode
+
+Run `ask-ai web --local` to skip the token screen. The server remains bound to 127.0.0.1 and validates Host and browser Origin. Other local processes/users can access it; never tunnel or proxy this mode. Use `ask-ai web` for authenticated remote access.

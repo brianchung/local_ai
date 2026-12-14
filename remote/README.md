@@ -38,3 +38,7 @@ Chat memory is enabled by default. The core/memory module uses the existing loca
 ### Execution diagnostics
 
 Default INFO; CLI `ask-ai --verbose`, `ask-ai --debug`, `ask-ai --quiet` (flags before subcommand). Browser Chat has INFO/DEBUG/ERROR/OFF selector and collapsible execution details returned after each request, including failed processing requests. Terminal events appear as stages execute. Shared observability module captures elapsed times, search counts, memory selection, inference stages, numeric generation options in DEBUG (excluding stop strings), actual provider telemetry when supplied, document extraction and exports. No prompt bodies, raw responses, credentials or endpoint URLs in diagnostic events. Diagnostics are transient, not archived. Browser live event streaming, TRACE payload inspection, persistent logs and exact token estimates are deferred. Live testing pending.
+
+## Local-only mode
+
+`ask-ai web --local` (or `python3 -m remote.server --local`) skips token authentication and opens the chat directly. Both modes bind only to 127.0.0.1. Host and Origin checks remain active. Other local processes/users can access unauthenticated mode. Never expose, proxy or SSH-tunnel this mode; restart without `--local` for remote access.

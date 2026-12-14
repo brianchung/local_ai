@@ -69,13 +69,23 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self,status,data):
         self.send_data(status,json.dumps(data).encode())
     def authorized(self):
+        if getattr(self.server,'local_mode',False):
+            return self.client_address[0]=='127.0.0.1'
         supplied=self.headers.get('Authorization','').encode()
         return hmac.compare_digest(supplied,('Bearer '+self.server.token).encode())
     def valid_host(self):
         return self.headers.get('Host','') in {f'localhost:{self.server.server_port}',f'127.0.0.1:{self.server.server_port}'}
+    def valid_origin(self):
+        origin=self.headers.get('Origin')
+        expected='http://'+self.headers.get('Host','')
+        site=self.headers.get('Sec-Fetch-Site')
+        return (origin is None or origin==expected) and site not in ('cross-site','same-site')
     def do_GET(self):
         if not self.valid_host(): return self.reply(403,{'error':'Invalid host'})
-        if self.path=='/': return self.send_data(200,PAGE,'text/html; charset=utf-8')
+        if self.path=='/':
+            page=PAGE.replace(b'data-local-mode="false"',b'data-local-mode="true"') if getattr(self.server,'local_mode',False) else PAGE
+            return self.send_data(200,page,'text/html; charset=utf-8')
+        if not self.valid_origin(): return self.reply(403,{'error':'Invalid origin'})
         if not self.authorized(): return self.reply(401,{'error':'Authentication required'})
         if urlsplit(self.path).path not in ('/api/options','/api/models','/api/profiles','/api/history'): return self.reply(404,{'error':'Not found'})
         try:
@@ -93,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(200,{'engines':EngineManager.available(),'models':[],'rules':list(profiles('rules')),'formats':list(profiles('formats')),'providers':available(),'search_profiles':sorted(search_profiles())})
         except Exception: self.reply(503,{'error':'Unable to load options; check selected engine'})
     def do_POST(self):
-        if not self.valid_host() or not self.authorized(): return self.reply(403,{'error':'Access denied'})
+        if not self.valid_host() or not self.valid_origin() or not self.authorized(): return self.reply(403,{'error':'Access denied'})
         if self.path not in ('/api/ask','/api/profiles','/api/documents','/api/history'): return self.reply(404,{'error':'Not found'})
         if self.headers.get_content_type()!='application/json': return self.reply(415,{'error':'JSON required'})
         trace=None
@@ -133,13 +143,16 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port',type=int,default=8765)
+    parser.add_argument('--local',action='store_true',help='Disable token authentication; trusted local use only')
     args=parser.parse_args()
-    token=os.environ.get('LOCAL_AI_REMOTE_TOKEN') or secrets.token_urlsafe(32)
-    if len(token)<24: parser.error('Token must contain at least 24 characters')
+    token='' if args.local else (os.environ.get('LOCAL_AI_REMOTE_TOKEN') or secrets.token_urlsafe(32))
+    if not args.local and len(token)<24: parser.error('Token must contain at least 24 characters')
     with HTTPServer(('127.0.0.1',args.port),Handler) as server:
         server.token=token
+        server.local_mode=args.local
         print(f'Open http://127.0.0.1:{server.server_port}',flush=True)
-        print('Access token:',token,flush=True)
+        if args.local: print('Local mode: no token. Do not expose or tunnel this port.',flush=True)
+        else: print('Access token:',token,flush=True)
         try: server.serve_forever()
         except KeyboardInterrupt: pass
 if __name__=='__main__': main()

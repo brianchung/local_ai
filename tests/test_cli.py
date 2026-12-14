@@ -14,6 +14,10 @@ class CLITests(unittest.TestCase):
         self.assertEqual(cli.main(['web','--port','9000']),0)
         self.assertEqual(run.call_args.args[-2:],('--port','9000'))
     @patch('cli.run',return_value=0)
+    def test_local_web(self,run):
+        self.assertEqual(cli.main(['web','--local']),0)
+        self.assertEqual(run.call_args.args[-1],'--local')
+    @patch('cli.run',return_value=0)
     def test_status(self,run):
         self.assertEqual(cli.main(['status']),0)
         self.assertEqual(run.call_args.args[-1],'scripts/healthcheck.py')

@@ -19,6 +19,7 @@ def parser():
     sub.add_parser('chat',help='Start interactive AI session')
     web=sub.add_parser('web',help='Start local browser server')
     web.add_argument('--port',type=int,default=8765)
+    web.add_argument('--local',action='store_true',help='Skip token authentication on trusted local machine only')
     sub.add_parser('status',help='Run system health checks')
     models=sub.add_parser('models',help='List models from selected engine')
     models.add_argument('--engine',default='ollama')
@@ -64,7 +65,7 @@ def main(argv=None):
         if args.command in (None,'chat'):
             return run(sys.executable,str(ROOT/'main.py'),'--log-level',args.log_level)
         if args.command=='web':
-            return run(sys.executable,'-m','remote.server','--port',str(args.port))
+            return run(sys.executable,'-m','remote.server','--port',str(args.port),*(['--local'] if args.local else []))
         if args.command=='status':
             return run(sys.executable,'scripts/healthcheck.py')
         if args.command=='version':
