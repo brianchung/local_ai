@@ -17,7 +17,7 @@ On the client, create a tunnel (replace USER and HOST with your Fedora login and
 
 Keep the tunnel running and open http://127.0.0.1:8765 on the client. Android requires an SSH client supporting local port forwarding. For access outside the home network, use a private VPN or mesh VPN to reach SSH; do not forward the web server or Ollama ports on your router.
 
-The server is loopback-only and requires a random session token. It uses plain HTTP inside the encrypted SSH tunnel. No browser token persistence, chat history, streaming or concurrent requests. All users share the server's search archive. Do not use as a public or multi-tenant service. The token is printed to the terminal; keep it private. Stop with Ctrl+C. Live deployment has not been verified.
+The server is loopback-only and requires a random session token. It uses plain HTTP inside the encrypted SSH tunnel. No browser token persistence or streaming. Concurrent browser requests are supported; generation is limited to one request at a time. All users share the server's search archive. Do not use as a public or multi-tenant service. The token is printed to the terminal; keep it private. Stop with Ctrl+C. Live deployment has not been verified.
 
 ## Control panel
 
@@ -25,7 +25,7 @@ Chat, Rules and Formats tabs support engine/model selection and persistent profi
 
 ### Browser document processing
 
-The Chat tab accepts one attachment by browse or drag-and-drop (25 MiB maximum; vision images 10 MiB). Choose OCR or Ollama vision for images, enter a question or leave it blank for a summary, and select chat-only, DOCX, PDF or Markdown output. Authenticated JSON upload uses temporary files, removed after processing. Generated exports are returned for browser download, not permanently stored on the server. Web search is skipped for attachments. Install optional document dependencies first. Single-threaded processing, no progress streaming or cancellation, no multiple files. Only use trusted files; parsers are not sandboxed. Browser integration testing pending.
+The Chat tab accepts one attachment by browse or drag-and-drop (25 MiB maximum; vision images 10 MiB). Choose OCR or Ollama vision for images, enter a question or leave it blank for a summary, and select chat-only, DOCX, PDF or Markdown output. Authenticated JSON upload uses temporary files, removed after processing. Generated exports are returned for browser download, not permanently stored on the server. Web search is skipped for attachments. Install optional document dependencies first. One generation at a time, no progress streaming or cancellation, no multiple files. Only use trusted files; parsers are not sandboxed. Browser integration testing pending.
 
 ### Local chat history
 
@@ -42,3 +42,7 @@ Default INFO; CLI `ask-ai --verbose`, `ask-ai --debug`, `ask-ai --quiet` (flags 
 ## Local-only mode
 
 `ask-ai web --local` (or `python3 -m remote.server --local`) skips token authentication and opens the chat directly. Both modes bind only to 127.0.0.1. Host and Origin checks remain active. Other local processes/users can access unauthenticated mode. Never expose, proxy or SSH-tunnel this mode; restart without `--local` for remote access.
+
+### Browser reliability
+
+The threaded loopback server handles history and profile requests during generation. A second web generation receives HTTP 409 rather than starting another inference. Browser disconnects are handled without duplicate responses; a disconnected generation may still finish and save history. Port conflicts produce a concise error. Locks coordinate web requests within one server process, not separate CLI sessions or server instances.

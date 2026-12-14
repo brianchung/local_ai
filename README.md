@@ -112,7 +112,7 @@ Supports text PDF, DOCX, XLSX, PPTX, TXT, MD, CSV and OCR images; vision uses Ol
 
 ### Browser document processing
 
-The Chat tab accepts one attachment by browse or drag-and-drop (25 MiB maximum; vision images 10 MiB). Choose OCR or Ollama vision for images, enter a question or leave it blank for a summary, and select chat-only, DOCX, PDF or Markdown output. Authenticated JSON upload uses temporary files, removed after processing. Generated exports are returned for browser download, not permanently stored on the server. Web search is skipped for attachments. Install optional document dependencies first. Single-threaded processing, no progress streaming or cancellation, no multiple files. Only use trusted files; parsers are not sandboxed. Browser integration testing pending.
+The Chat tab accepts one attachment by browse or drag-and-drop (25 MiB maximum; vision images 10 MiB). Choose OCR or Ollama vision for images, enter a question or leave it blank for a summary, and select chat-only, DOCX, PDF or Markdown output. Authenticated JSON upload uses temporary files, removed after processing. Generated exports are returned for browser download, not permanently stored on the server. Web search is skipped for attachments. Install optional document dependencies first. One generation at a time, no progress streaming or cancellation, no multiple files. Only use trusted files; parsers are not sandboxed. Browser integration testing pending.
 
 ### Local chat history
 
@@ -129,3 +129,7 @@ Default INFO; CLI `ask-ai --verbose`, `ask-ai --debug`, `ask-ai --quiet` (flags 
 ### Local browser mode
 
 Run `ask-ai web --local` to skip the token screen. The server remains bound to 127.0.0.1 and validates Host and browser Origin. Other local processes/users can access it; never tunnel or proxy this mode. Use `ask-ai web` for authenticated remote access.
+
+### Browser reliability
+
+The threaded loopback server handles history and profile requests during generation. A second web generation receives HTTP 409 rather than starting another inference. Browser disconnects are handled without duplicate responses; a disconnected generation may still finish and save history. Port conflicts produce a concise error. Locks coordinate web requests within one server process, not separate CLI sessions or server instances.
